@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Full Literature & Text Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --primary:#2563eb; --accent:#06b6d4;
+    --good:#16a34a; --bad:#ef4444; --muted:#6b7280;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    background: linear-gradient(180deg,#eef2ff 0%, #f8fafc 100%);
+    color:#0f172a;
+    padding:28px;
+  }
+  .wrap{
+    max-width:900px;
+    margin:0 auto;
+    background:var(--card);
+    border-radius:14px;
+    box-shadow:0 8px 30px rgba(2,6,23,0.08);
+    overflow:hidden;
+  }
+  header{
+    padding:22px 28px;
+    border-bottom:1px solid #eef2ff;
+    background: linear-gradient(90deg, #ffffff 0%, #f8fbff 100%);
+  }
+  header h1{margin:0;font-size:20px}
+  header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .progress {
+    height:10px;
+    background:#eef2ff;
+    border-radius:999px;
+    margin-top:14px;
+    overflow:hidden;
+  }
+  .progress > span{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));width:0%;}
+  main{padding:28px}
+  .q-card{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .q-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .q-num{font-weight:600;color:#0f172a}
+  .q-text{font-size:18px;font-weight:600}
+  .options{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .option{
+    background:#f1f5f9;
+    border-radius:10px;
+    padding:12px 14px;
+    cursor:pointer;
+    user-select:none;
+    border:1px solid transparent;
+    transition:transform .06s, background .12s, border-color .12s;
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .option:hover{transform:translateY(-2px)}
+  .option input{display:none}
+  .opt-letter{
+    min-width:34px;height:34px;border-radius:8px;
+    background:#e6eefc;color:var(--primary);
+    display:flex;align-items:center;justify-content:center;font-weight:700;
+    border:1px solid rgba(37,99,235,0.08);
+  }
+  .opt-text{flex:1}
+  .option.correct{
+    background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.06));
+    border-color: rgba(16,185,129,0.18);
+    box-shadow:0 4px 12px rgba(16,185,129,0.06);
+  }
+  .option.incorrect{
+    background:linear-gradient(90deg, rgba(239,68,68,0.08), rgba(239,68,68,0.03));
+    border-color: rgba(239,68,68,0.14);
+    box-shadow:0 4px 12px rgba(239,68,68,0.04);
+  }
+  .explanation{font-size:13px;color:var(--muted);margin-top:6px}
+  .controls{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:20px;
+    gap:12px;
+  }
+  .controls .left{display:flex;gap:8px;align-items:center}
+  button{
+    background:var(--primary);border:0;color:white;padding:10px 16px;border-radius:10px;font-weight:600;
+    cursor:pointer;
+  }
+  button.secondary{
+    background:transparent;border:1px solid #e6eefc;color:var(--primary);
+  }
+  .scorecard{
+    padding:24px;border-top:1px solid #eef2ff;background:linear-gradient(180deg,#fff,#fbfdff);
+    display:none;flex-direction:column;gap:12px;align-items:center;
+  }
+  .scorecard h2{margin:0}
+  .score-summary{font-size:18px}
+  .review-list{width:100%;max-height:280px;overflow:auto;padding:10px;border-radius:10px;background:#fbfdff}
+  .review-item{padding:10px;border-bottom:1px dashed #eef2ff}
+  .correct-badge{color:var(--good);font-weight:700}
+  .incorrect-badge{color:var(--bad);font-weight:700}
+  footer{padding:18px;border-top:1px solid #eef2ff;background:#fff;display:flex;justify-content:center;gap:12px}
+  @media (max-width:620px){
+    .q-text{font-size:16px}
+    header h1{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" role="application" aria-label="Literature Quiz">
+  <header>
+    <h1>Literature & Texts — Full Reviewer Quiz</h1>
+    <p>One question at a time • Select an answer to reveal immediate feedback • Final score at the end</p>
+    <div class="progress" aria-hidden="true"><span id="progressbar"></span></div>
+  </header>
+
+  <main>
+    <div id="quiz-area" class="q-card" aria-live="polite"></div>
+
+    <div class="controls">
+      <div class="left">
+        <button id="prevBtn" class="secondary" onclick="prevQuestion()" aria-label="Previous question">◀ Previous</button>
+      </div>
+
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <div id="qcount" style="align-self:center;color:var(--muted)">Question <span id="currentNum">0</span> / <span id="totalNum">0</span></div>
+        <button id="nextBtn" onclick="nextQuestion()" aria-label="Next question">Next ▶</button>
+      </div>
+    </div>
+
+    <div id="scorecard" class="scorecard" role="region" aria-live="polite">
+      <h2>Quiz Completed</h2>
+      <div class="score-summary" id="scoreSummary"></div>
+      <div class="review-list" id="reviewList"></div>
+      <div style="display:flex;gap:8px;">
+        <button onclick="restartQuiz()">Restart Quiz</button>
+        <button class="secondary" onclick="downloadResults()">Download Results</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <small style="color:var(--muted)">Created for classroom review • Instant feedback • Good luck!</small>
+  </footer>
+</div>
+
+<script>
+/* ========== FULL QUESTION SET ========== 
+   This array contains all questions (from your reviewer) grouped and labeled.
+   Each item: { id, section, question, options:[], correct: index, type:'mcq' } 
+   'type' can be 'mcq' (multi-option) - includes 2-option Linear/Non-linear
+*/
+const questions = [
+  // Lesson 1: Sonnet (1-7)
+  { id:1, section:"Sonnet", question:"What is a sonnet?", options:["A 10-line poem with free rhyme","A two-stanza poem with irregular rhythm","A 14-line poem written in iambic pentameter with a strict rhyme scheme","A narrative poem in blank verse"], correct:2, type:"mcq" },
+  { id:2, section:"Sonnet", question:"Who introduced the Italian or Petrarchan sonnet?", options:["William Shakespeare","Francesco Petrarch","Robert Frost","John Milton"], correct:1, type:"mcq" },
+  { id:3, section:"Sonnet", question:"How are the 14 lines grouped in a Petrarchan sonnet?", options:["Two sestets","An octave and a sestet","Three quatrains and a couplet","Two quatrains and one couplet"], correct:1, type:"mcq" },
+  { id:4, section:"Sonnet", question:"What is the rhyme scheme of a Petrarchan sonnet?", options:["abab cdcd efef gg","abba abba cdc dcd","aabb ccdd eeff gg","abcd abcd efgh efgh"], correct:1, type:"mcq" },
+  { id:5, section:"Sonnet", question:"What is the rhyme scheme of a Shakespearean sonnet?", options:["ABAB CDCD EFEF GG","ABBA ABBA CDE CDE","ABC ABC DEF DEF","AABB CCDD EEFF GG"], correct:0, type:"mcq" },
+  { id:6, section:"Sonnet", question:"What themes are often explored in sonnets?", options:["War and politics","Love, beauty, time, and mortality","Comedy and adventure","Religion and myths"], correct:1, type:"mcq" },
+  { id:7, section:"Sonnet", question:"What is the tone of most sonnets?", options:["Humorous and sarcastic","Reflective, emotional, and philosophical","Angry and violent","Informative and direct"], correct:1, type:"mcq" },
+
+  // B. Dramatic Poetry (8-12)
+  { id:8, section:"Dramatic Poetry", question:"What is dramatic poetry?", options:["Poetry meant to be sung","Poetry that includes dialogue and is meant to be performed","Poetry written in paragraphs","Poetry without emotion"], correct:1, type:"mcq" },
+  { id:9, section:"Dramatic Poetry", question:"What is the main feature of dramatic poetry?", options:["It focuses on nature imagery only","It avoids conflict or tension","It builds emotion, tension, and character through speech","It uses only one character"], correct:2, type:"mcq" },
+  { id:10, section:"Dramatic Poetry", question:"'My Last Duchess' is an example of what form?", options:["Epic poem","Narrative poem","Dramatic monologue","Ode"], correct:2, type:"mcq" },
+  { id:11, section:"Dramatic Poetry", question:"Who wrote 'My Last Duchess'?", options:["William Wordsworth","Samuel Taylor Coleridge","Robert Browning","John Keats"], correct:2, type:"mcq" },
+  { id:12, section:"Dramatic Poetry", question:"What is the main message of 'My Last Duchess'?", options:["The power of true love","The dangers of control and objectification","The importance of forgiveness","The strength of art"], correct:1, type:"mcq" },
+
+  // C. Vignettes (13-17)
+  { id:13, section:"Vignettes", question:"What does 'vignette' literally mean in French?", options:["Small scene","Little vine","Short phrase","Light poem"], correct:1, type:"mcq" },
+  { id:14, section:"Vignettes", question:"What was the original use of vignettes in the 19th century?", options:["Decorative vine drawings on book pages","Titles for short stories","Illustrations for newspapers","Poetry decorations only"], correct:0, type:"mcq" },
+  { id:15, section:"Vignettes", question:"What is the main feature of a vignette?", options:["Has a full plot and resolution","Contains multiple conflicts","Captures a single moment, feeling, or impression","Must rhyme at the end"], correct:2, type:"mcq" },
+  { id:16, section:"Vignettes", question:"Who wrote the sample vignette 'In Our Time'?", options:["Robert Browning","William Blake","Ernest Hemingway","Langston Hughes"], correct:2, type:"mcq" },
+  { id:17, section:"Vignettes", question:"What is the purpose of a vignette?", options:["To narrate an epic story","To explain history","To evoke emotion or insight","To teach moral lessons directly"], correct:2, type:"mcq" },
+
+  // D. Short Stories (18-24)
+  { id:18, section:"Short Story", question:"How does a short story differ from a novel?", options:["It’s longer and more complex","It has multiple plots","It focuses on one main incident with few characters","It contains several settings and timelines"], correct:2, type:"mcq" },
+  { id:19, section:"Short Story", question:"What are the main elements of a short story?", options:["Character, setting, plot, conflict, and theme","Rhyme, tone, verse, and imagery","Beginning, climax, and conclusion only","Rhythm, pace, and meter"], correct:0, type:"mcq" },
+  { id:20, section:"Short Story", question:"What is the 'setting' of a story?", options:["The moral lesson","The time and place where the story happens","The emotional tone","The climax"], correct:1, type:"mcq" },
+  { id:21, section:"Short Story", question:"What does the 'plot' refer to?", options:["The list of characters","The sequence of events related to the main conflict","The main theme of the story","The introduction"], correct:1, type:"mcq" },
+  { id:22, section:"Short Story", question:"What is 'conflict' in a story?", options:["The happy ending","The struggle between opposing forces or characters","The story’s background","The author’s opinion"], correct:1, type:"mcq" },
+  { id:23, section:"Short Story", question:"The 'theme' of a short story is:", options:["The author’s name","The story’s setting","The central idea or message of the story","The ending scene"], correct:2, type:"mcq" },
+  { id:24, section:"Short Story", question:"What time span do short stories usually cover?", options:["Many years","A century","A short period of time","Decades"], correct:2, type:"mcq" },
+
+  // Lesson 2: Linear/Non-Linear - Binary identification (10 items)
+  { id:25, section:"Linear vs Non-linear (Binary)", question:"They are the interpretation of data from graphs, tables, and charts converted into words.", options:["Linear","Non-linear"], correct:1, type:"mcq" },
+  { id:26, section:"Linear vs Non-linear (Binary)", question:"It refers to text that does not need to be read from beginning to end.", options:["Linear","Non-linear"], correct:1, type:"mcq" },
+  { id:27, section:"Linear vs Non-linear (Binary)", question:"It includes printed texts.", options:["Linear","Non-linear"], correct:0, type:"mcq" },
+  { id:28, section:"Linear vs Non-linear (Binary)", question:"There is only one reading path which is decided by the author.", options:["Linear","Non-linear"], correct:0, type:"mcq" },
+  { id:29, section:"Linear vs Non-linear (Binary)", question:"It includes flowcharts, knowledge maps, and encyclopedias.", options:["Linear","Non-linear"], correct:1, type:"mcq" },
+  { id:30, section:"Linear vs Non-linear (Binary)", question:"These are traditional texts that need to be read from beginning to end.", options:["Linear","Non-linear"], correct:0, type:"mcq" },
+  { id:31, section:"Linear vs Non-linear (Binary)", question:"There are multiple reading paths determined by the reader.", options:["Linear","Non-linear"], correct:1, type:"mcq" },
+  { id:32, section:"Linear vs Non-linear (Binary)", question:"Novels, poems, letters, textbooks, and articles are its examples.", options:["Linear","Non-linear"], correct:0, type:"mcq" },
+  { id:33, section:"Linear vs Non-linear (Binary)", question:"It’s used to summarize figures, show trends, comparisons, relationships, and clarify difficult concepts.", options:["Linear","Non-linear"], correct:1, type:"mcq" },
+  { id:34, section:"Linear vs Non-linear (Binary)", question:"It allows the readers to find information more efficiently.", options:["Linear","Non-linear"], correct:1, type:"mcq" },
+
+  // Lesson 2: Linear vs Non-Linear - MCQ (10 items)
+  { id:35, section:"Linear vs Non-linear (MCQ)", question:"What best describes a linear text?", options:["Text that can be read in any order","Text that uses charts and tables","Text that is read from beginning to end and written in paragraph form","Text with multiple reading paths"], correct:2, type:"mcq" },
+  { id:36, section:"Linear vs Non-linear (MCQ)", question:"Which of the following is an example of linear text?", options:["Line graph","Flowchart","Novel","Pie chart"], correct:2, type:"mcq" },
+  { id:37, section:"Linear vs Non-linear (MCQ)", question:"The author decides the sequence or order of ideas in a _______.", options:["Non-linear text","Linear text","Graphic organizer","Chart"], correct:1, type:"mcq" },
+  { id:38, section:"Linear vs Non-linear (MCQ)", question:"Which of the following best describes a non-linear text?", options:["It has one reading path","It is written in paragraphs","It uses visuals like tables and graphs to show information","It is always written in complete sentences"], correct:2, type:"mcq" },
+  { id:39, section:"Linear vs Non-linear (MCQ)", question:"The reader can choose their own path when reading this kind of text.", options:["Article","Essay","Non-linear text","Linear text"], correct:2, type:"mcq" },
+  { id:40, section:"Linear vs Non-linear (MCQ)", question:"Which of the following uses graphics such as flowcharts or diagrams?", options:["Novel","Poem","Non-linear text","Short story"], correct:2, type:"mcq" },
+  { id:41, section:"Linear vs Non-linear (MCQ)", question:"What type of text is this description referring to: 'Presented in paragraph form, follows grammar and syntax, read from left to right.'", options:["Non-linear","Linear","Visual text","Graphical text"], correct:1, type:"mcq" },
+  { id:42, section:"Linear vs Non-linear (MCQ)", question:"Which of the following is an example of a non-linear text?", options:["Blog post","Bar graph","Poem","Email"], correct:1, type:"mcq" },
+  { id:43, section:"Linear vs Non-linear (MCQ)", question:"Which statement is true about linear text?", options:["The reader decides the order of ideas.","It must be read sequentially from start to finish.","It mainly uses graphics.","It has no grammatical features."], correct:1, type:"mcq" },
+  { id:44, section:"Linear vs Non-linear (MCQ)", question:"Which of the following is not an example of linear text?", options:["Novel","Email","Pie chart","Short story"], correct:2, type:"mcq" },
+
+  // Poetry Features (12 items)
+  { id:45, section:"Poetry Features", question:"Which element of poetry refers to the attitude the poet takes toward his or her subject?", options:["Mood","Imagery","Tone"], correct:2, type:"mcq" },
+  { id:46, section:"Poetry Features", question:"What refers to the emotional effect or feeling the reader gets from the poem?", options:["Mood","Tone","Symbolism"], correct:0, type:"mcq" },
+  { id:47, section:"Poetry Features", question:"Which feature of poetry helps create mental pictures that appeal to the senses?", options:["Rhythm","Imagery","Tone"], correct:1, type:"mcq" },
+  { id:48, section:"Poetry Features", question:"The pattern of stressed and unstressed syllables in each line of a poem is called:", options:["Rhythm","Meter","Rhyme"], correct:0, type:"mcq" },
+  { id:49, section:"Poetry Features", question:"The unit of rhythm in poetry, determined by stressed and unstressed syllables, is called:", options:["Rhyme","Meter","Tone"], correct:1, type:"mcq" },
+  { id:50, section:"Poetry Features", question:"Which of the following correctly describes a Trochee?", options:["Unstressed and stressed (duh-DUH)","Stressed and unstressed (DUH-duh)","Two stressed syllables (DUH-DUH)"], correct:1, type:"mcq" },
+  { id:51, section:"Poetry Features", question:"Which of the following correctly describes an Iamb?", options:["Unstressed and stressed (duh-DUH)","Two stressed syllables (DUH-DUH)","Stressed and unstressed (DUH-duh)"], correct:0, type:"mcq" },
+  { id:52, section:"Poetry Features", question:"Which meter pattern is made of two stressed syllables (DUH-DUH)?", options:["Iamb","Dactyl","Spondee"], correct:2, type:"mcq" },
+  { id:53, section:"Poetry Features", question:"Which meter pattern follows stressed followed by two unstressed syllables (DUH-duh-duh)?", options:["Dactyl","Anapest","Trochee"], correct:0, type:"mcq" },
+  { id:54, section:"Poetry Features", question:"Which meter pattern has two unstressed syllables followed by one stressed syllable (duh-duh-DUH)?", options:["Dactyl","Anapest","Trochee"], correct:1, type:"mcq" },
+  { id:55, section:"Poetry Features", question:"Which element of poetry focuses on words with similar ending sounds?", options:["Meter","Rhyme","Tone"], correct:1, type:"mcq" },
+  { id:56, section:"Poetry Features", question:"The pattern of end rhymes in a poem is known as the:", options:["Rhyme scheme","Imagery","Mood"], correct:0, type:"mcq" },
+
+  // Robert Frost poem analysis (13-19 from earlier)
+  { id:57, section:"Poem Analysis", question:"What is the theme of 'Nothing Gold Can Stay' by Robert Frost?", options:["Love and hope","Change and impermanence of beauty","Betrayal and anger"], correct:1, type:"mcq" },
+  { id:58, section:"Poem Analysis", question:"What is the tone of the poem?", options:["Happy and joyful","Reflective and melancholic","Angry and frustrated"], correct:1, type:"mcq" },
+  { id:59, section:"Poem Analysis", question:"What is the mood created by the poem?", options:["Excitement","Sadness and nostalgia","Confidence"], correct:1, type:"mcq" },
+  { id:60, section:"Poem Analysis", question:"Is there imagery in the poem? If yes, which kind?", options:["Yes — imagery of nature (sight and touch)","No imagery present","Only sound imagery"], correct:0, type:"mcq" },
+  { id:61, section:"Poem Analysis", question:"What does 'gold' symbolize in the poem?", options:["Wealth and greed","Youth, beauty, and the fleeting perfection of nature","Anger and destruction"], correct:1, type:"mcq" },
+  { id:62, section:"Poem Analysis", question:"What are the rhyming words found in the poem (choose the best match)?", options:["Gold–hold, flower–hour, leaf–grief, day–stay","Stay–day, green–seen","Gold–told, dawn–gone"], correct:0, type:"mcq" },
+  { id:63, section:"Poem Analysis", question:"What is the rhyme scheme of 'Nothing Gold Can Stay'?", options:["ABAB CDCD","AABBCCDD","ABBAABBA"], correct:1, type:"mcq" }
+];
+
+/* runtime state */
+let currentIndex = 0;
+let userAnswers = new Array(questions.length).fill(null);
+const total = questions.length;
+document.getElementById('totalNum').innerText = total;
+
+/* build UI for first question */
+function renderQuestion() {
+  const q = questions[currentIndex];
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = '';
+
+  // header
+  const qHead = document.createElement('div');
+  qHead.className = 'q-head';
+  qHead.innerHTML = `<div class="q-num">Section: <strong>${q.section}</strong></div><div style="color:var(--muted)">${currentIndex+1} of ${total}</div>`;
+  area.appendChild(qHead);
+
+  // question text
+  const qText = document.createElement('div');
+  qText.className = 'q-text';
+  qText.textContent = q.question;
+  area.appendChild(qText);
+
+  // options
+  const opts = document.createElement('div');
+  opts.className = 'options';
+  const letters = ['A','B','C','D','E','F'];
+  q.options.forEach((opt, idx) => {
+    const label = document.createElement('label');
+    label.className = 'option';
+    label.setAttribute('data-idx', idx);
+    label.innerHTML = `<div class="opt-letter">${letters[idx] || ''}</div><div class="opt-text">${opt}</div>`;
+    label.addEventListener('click', () => selectOption(idx, label));
+    opts.appendChild(label);
+  });
+  area.appendChild(opts);
+
+  // explanation placeholder
+  const expl = document.createElement('div'); expl.className = 'explanation'; expl.id = 'explanation';
+  area.appendChild(expl);
+
+  // update controls
+  document.getElementById('currentNum').innerText = currentIndex + 1;
+  updateProgress();
+  // enable/disable prev button
+  document.getElementById('prevBtn').disabled = (currentIndex === 0);
+  document.getElementById('prevBtn').style.opacity = (currentIndex===0?0.5:1);
+  // update next button text
+  document.getElementById('nextBtn').innerText = currentIndex === total-1 ? 'Finish' : 'Next ▶';
+
+  // if already answered, show selected & mark
+  const prev = userAnswers[currentIndex];
+  if(prev !== null){
+    const labels = opts.querySelectorAll('.option');
+    labels.forEach((l, i) => {
+      l.style.pointerEvents = 'none';
+      if(i === questions[currentIndex].correct) l.classList.add('correct');
+      if(i === prev && prev !== questions[currentIndex].correct) l.classList.add('incorrect');
+    });
+    showExplanation();
+  }
+}
+
+/* handle option selection */
+function selectOption(idx, label) {
+  const q = questions[currentIndex];
+  const optsDiv = document.querySelectorAll('.options .option');
+  // disable all
+  optsDiv.forEach(o => o.style.pointerEvents = 'none');
+
+  // mark chosen
+  if (idx === q.correct) {
+    label.classList.add('correct');
+  } else {
+    label.classList.add('incorrect');
+    // highlight correct also
+    const correctLabel = Array.from(optsDiv).find(l => parseInt(l.dataset.idx) === q.correct);
+    if (correctLabel) correctLabel.classList.add('correct');
+  }
+  userAnswers[currentIndex] = idx;
+  showExplanation();
+}
+
+/* optional explanation text - we display a short confirmation text */
+function showExplanation() {
+  const q = questions[currentIndex];
+  const expl = document.getElementById('explanation');
+  const chosen = userAnswers[currentIndex];
+  if(chosen === null){ expl.textContent = ''; return; }
+  if(chosen === q.correct){
+    expl.innerHTML = `<span style="color:var(--good);font-weight:700">Correct.</span> You selected the right answer.`;
+  } else {
+    expl.innerHTML = `<span style="color:var(--bad);font-weight:700">Incorrect.</span> The correct answer is: <strong>${q.options[q.correct]}</strong>.`;
+  }
+}
+
+/* navigation */
+function nextQuestion(){
+  // if last and answered -> finish
+  if(currentIndex === total - 1){
+    // if not answered yet, allow finish but mark unanswered as null
+    finishQuiz();
+    return;
+  }
+  currentIndex++;
+  renderQuestion();
+}
+
+function prevQuestion(){
+  if(currentIndex === 0) return;
+  currentIndex--;
+  renderQuestion();
+}
+
+function updateProgress(){
+  const pct = Math.round((currentIndex / (total)) * 100);
+  document.getElementById('progressbar').style.width = (pct + 1) + '%';
+}
+
+/* finish quiz */
+function finishQuiz(){
+  // compute score
+  let score = 0;
+  questions.forEach((q, i) => {
+    if(userAnswers[i] === q.correct) score++;
+  });
+  // show scorecard
+  document.getElementById('scoreSummary').innerHTML = `You scored <strong>${score}</strong> out of <strong>${total}</strong> (${Math.round((score/total)*100)}%).`;
+  // build review list
+  const review = document.getElementById('reviewList');
+  review.innerHTML = '';
+  questions.forEach((q,i) => {
+    const div = document.createElement('div'); div.className = 'review-item';
+    const user = userAnswers[i];
+    const correct = q.correct;
+    const section = `<div style="font-size:13px;color:var(--muted)">${q.section} — Q${i+1}</div>`;
+    const qhtml = `<div style="font-weight:600;margin-top:6px">${q.question}</div>`;
+    const ansText = user === null ? `<div style="margin-top:6px;color:var(--muted)">You did not answer this question. Correct answer: <strong>${q.options[correct]}</strong></div>` :
+      user === correct ? `<div style="margin-top:6px;color:var(--good)"><span class="correct-badge">Correct</span> — You answered: <strong>${q.options[user]}</strong></div>` :
+      `<div style="margin-top:6px;color:var(--bad)"><span class="incorrect-badge">Incorrect</span> — Your answer: <strong>${q.options[user]}</strong>. Correct: <strong>${q.options[correct]}</strong></div>`;
+    div.innerHTML = section + qhtml + ansText;
+    review.appendChild(div);
+  });
+
+  document.getElementById('scorecard').style.display = 'flex';
+  // scroll to scorecard
+  setTimeout(()=> document.getElementById('scorecard').scrollIntoView({behavior:'smooth'}), 150);
+}
+
+/* restart */
+function restartQuiz(){
+  currentIndex = 0;
+  userAnswers = new Array(questions.length).fill(null);
+  document.getElementById('scorecard').style.display = 'none';
+  renderQuestion();
+}
+
+/* download results as text file */
+function downloadResults(){
+  let text = `Literature Quiz Results\n\n`;
+  questions.forEach((q,i) => {
+    const ua = userAnswers[i] === null ? 'No answer' : q.options[userAnswers[i]];
+    const correct = q.options[q.correct];
+    text += `${i+1}. ${q.question}\nYour answer: ${ua}\nCorrect: ${correct}\n\n`;
+  });
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'literature_quiz_results.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* init */
+renderQuestion();
+</script>
+</body>
+</html>
